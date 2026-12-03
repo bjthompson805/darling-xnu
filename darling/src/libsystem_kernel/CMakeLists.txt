@@ -50,7 +50,11 @@ add_definitions(-DPRIVATE=1)
 add_subdirectory(libsyscall)
 
 if (DARLING_NATIVE_KERNEL)
-	set(system_kernel_emulation_objects "")
+	# No ELF loader: _elfcalls is NULL (native/elfcalls.c). No darlingserver: its IOSurface
+	# service calls fail with ENOSYS (native/iosurface.c). One PID namespace and no platform
+	# identity service (native/host.c).
+	add_darling_object_library(native_elfcalls native/elfcalls.c native/iosurface.c native/host.c)
+	set(system_kernel_emulation_objects $<TARGET_OBJECTS:native_elfcalls>)
 	set(system_kernel_dyld_emulation_objects "")
 else()
 	set(system_kernel_emulation_objects $<TARGET_OBJECTS:kqueue> $<TARGET_OBJECTS:emulation>)

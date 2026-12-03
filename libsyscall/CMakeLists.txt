@@ -18,6 +18,11 @@ add_definitions(-DPRIVATE=1 -D__DARWIN_C_LEVEL=20150101)
 add_definitions('-D__XNU_PRIVATE_EXTERN=')
 add_definitions(-DIOKIT_ALL_IPC=1 -DIOKIT=1)
 
+# A kernel with Darwin's ABI: build Apple's libsyscall as Apple does, with its own svc #0x80 stubs.
+if (DARLING_NATIVE_KERNEL)
+	remove_definitions(-DDARLING)
+endif()
+
 # because this directory is symlinked and added as a subdirectory under `darling/src/libsystem_kernel`,
 # cmake and its generators sometimes get confused with include paths when using `..`.
 # let's just resolve the actual directory and use that instead.
@@ -56,6 +61,10 @@ set(LIBSYSCALL_MIGS_INTERNAL
 	mach/thread_act
 	mach/vm_map
 )
+if (DARLING_NATIVE_KERNEL)
+	# mach/task.c's non-Darling path (_kernelrpc_mach_task_is_self), as in Apple's Libsyscall project
+	list(APPEND LIBSYSCALL_MIGS_INTERNAL mach/task)
+endif()
 
 set(syscall_mig_sources "")
 set(syscall_mig_sources_32 "")
@@ -780,6 +789,12 @@ if (BUILD_TARGET_64BIT)
 		libsyscall_generate_mig_headers
 		libsyscall_generate_mig_internal_headers
 	)
+endif()
+
+if (DARLING_NATIVE_KERNEL)
+	# Apple's mach_absolute_time (the commpage timebase, else the kernel's fast trap); Darling's comes
+	# from the emulation layer instead
+	list(APPEND syscall_sources wrappers/mach_absolute_time.S)
 endif()
 
 add_darling_object_library(libsyscall ${syscall_sources})

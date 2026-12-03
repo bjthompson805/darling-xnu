@@ -8,7 +8,12 @@ endif(COMMAND cmake_policy)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
-add_subdirectory(emulation)
+# DARLING_NATIVE_KERNEL: the kernel implements Darwin's system call ABI itself (svc #0x80, Mach traps;
+# FreeBSD with darwin.ko). libsystem_kernel is then Apple's libsyscall with its own trap stubs: no
+# emulation layer (Linux syscalls, darlingserver) and no libkqueue (the kernel has kqueue).
+if (NOT DARLING_NATIVE_KERNEL)
+	add_subdirectory(emulation)
+endif()
 
 # The SSE options are for the Intel slices only
 darling_archs(_sse_archs FAMILY x86)
@@ -37,6 +42,14 @@ add_definitions(-DPRIVATE=1)
 
 add_subdirectory(libsyscall)
 
+if (DARLING_NATIVE_KERNEL)
+	set(system_kernel_emulation_objects "")
+	set(system_kernel_dyld_emulation_objects "")
+else()
+	set(system_kernel_emulation_objects $<TARGET_OBJECTS:kqueue> $<TARGET_OBJECTS:emulation>)
+	set(system_kernel_dyld_emulation_objects $<TARGET_OBJECTS:emulation_dyld>)
+endif()
+
 set(DYLIB_INSTALL_NAME "/usr/lib/system/libsystem_kernel.dylib")
 add_circular(system_kernel FAT
 	OBJECTS
@@ -45,8 +58,7 @@ add_circular(system_kernel FAT
 		$<TARGET_OBJECTS:libsyscall>
 		${libsyscall_pre1050_objects}
 		$<TARGET_OBJECTS:libsyscall_dynamic>
-		$<TARGET_OBJECTS:kqueue>
-		$<TARGET_OBJECTS:emulation>
+		${system_kernel_emulation_objects}
 	SIBLINGS
 		system_c
 		compiler_rt
@@ -65,7 +77,7 @@ if (BUILD_TARGET_32BIT)
 		$<TARGET_OBJECTS:libsyscall_32>
 		$<TARGET_OBJECTS:libsyscall>
 		${libsyscall_pre1050_objects}
-		$<TARGET_OBJECTS:emulation_dyld>
+		${system_kernel_dyld_emulation_objects}
 	)
 	target_link_libraries(system_kernel_static32 PRIVATE
 		libsimple_darling
@@ -77,7 +89,7 @@ if (BUILD_TARGET_64BIT)
 		$<TARGET_OBJECTS:libsyscall_64>
 		$<TARGET_OBJECTS:libsyscall>
 		${libsyscall_pre1050_objects}
-		$<TARGET_OBJECTS:emulation_dyld>
+		${system_kernel_dyld_emulation_objects}
 	)
 	target_link_libraries(system_kernel_static64 PRIVATE
 		libsimple_darling

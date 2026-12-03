@@ -69,7 +69,7 @@ typedef const struct _libkernel_functions {
 	int (*pthread_current_stack_contains_np)(const void *, size_t);
 
 	/* Subsequent versions must only add pointers! */
-#ifdef DARLING
+#if defined(DARLING) && !defined(DARLING_NATIVE_KERNEL)
 	int (*dyld_func_lookup)(const char*,void**);
 	void (*posix_spawn_prepare)(void);
 	void (*posix_spawn_parent)(void);

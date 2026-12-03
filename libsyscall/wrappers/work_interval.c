@@ -273,7 +273,8 @@ work_interval_copy_port(work_interval_t interval_handle, mach_port_t *port)
 	return 0;
 }
 
-#ifdef DARLING
+/* Stubs: xnu-7195's libsyscall has no work_interval_instance_*, which libdispatch calls. */
+#if defined(DARLING) || defined(DARLING_NATIVE_KERNEL)
 #include <stdio.h>
 
 work_interval_instance_t work_interval_instance_alloc(work_interval_t wi) {

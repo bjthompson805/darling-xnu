@@ -52,11 +52,15 @@
 #include <arm/arch.h>
 #endif
 
-#ifdef DARLING
+/*
+ * DARLING_NATIVE_KERNEL: the kernel has Darwin's ABI (FreeBSD with darwin.ko) and owns tpidrro_el0
+ * as xnu does, so the Apple paths below apply instead of Darling's Linux ones.
+ */
+#if defined(DARLING) && !defined(DARLING_NATIVE_KERNEL)
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #endif
 
-#ifdef DARLING
+#if defined(DARLING) && !defined(DARLING_NATIVE_KERNEL)
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -75,7 +79,7 @@ __attribute__((always_inline))
 static __inline__ unsigned int
 _os_cpu_number(void)
 {
-#ifdef DARLING
+#if defined(DARLING) && !defined(DARLING_NATIVE_KERNEL)
 #if defined(__x86_64__)
 	// Linux stores (node << 12) | cpu in IA32_TSC_AUX, which RDTSCP returns
 	// without entering the kernel; the vDSO's getcpu() reads it the same way.
@@ -197,7 +201,7 @@ _os_tsd_set_direct(unsigned long slot, void *val)
 
 #elif defined(__arm__) || defined(__arm64__)
 
-#if defined(DARLING) && defined(__arm64__)
+#if defined(DARLING) && !defined(DARLING_NATIVE_KERNEL) && defined(__arm64__)
 /* On Linux/aarch64, TPIDRRO_EL0 is owned by Linux pthread, not Darwin TSD.
  * Phase 3 stores the Darwin TSD base in a tid-keyed hash table accessed via
  * sys_thread_get_tsd_base(). Use that instead of the hardware register. */
@@ -304,7 +308,7 @@ _os_ptr_munge(uintptr_t ptr)
 
 #elif defined(__arm64__)
 
-#if defined(DARLING)
+#if defined(DARLING) && !defined(DARLING_NATIVE_KERNEL)
 /* On Linux/aarch64, TPIDRRO_EL0 is owned by the kernel (returns 0 to user
  * mode), and TPIDR_EL0 belongs to glibc's pthread, not Darwin TSD. The C-side
  * Darwin TSD lookup uses a tid-keyed hash table (see tls.c) which we cannot

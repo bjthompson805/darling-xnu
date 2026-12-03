@@ -13,6 +13,13 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 # emulation layer (Linux syscalls, darlingserver) and no libkqueue (the kernel has kqueue).
 if (NOT DARLING_NATIVE_KERNEL)
 	add_subdirectory(emulation)
+else()
+	# The release the native kernel reports (FreeBSD darwin.ko: the macOS 27 stub
+	# FreeBSD boots from, kern.osrelease/osversion/osproductversion), published as the
+	# emulation layer does, so SystemVersion.plist and the kernel agree.
+	set_property(GLOBAL PROPERTY DARLING_KERNEL_RELEASE "27.2.0")
+	set_property(GLOBAL PROPERTY DARLING_OS_BUILD_VERSION "26B131")
+	set_property(GLOBAL PROPERTY DARLING_OS_PRODUCT_VERSION "27.2.1")
 endif()
 
 # The SSE options are for the Intel slices only
